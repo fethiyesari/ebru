@@ -32,6 +32,9 @@ export class Simulation {
       minSegment: MIN_SEGMENT,
       bounds: { minX: -CULL_MARGIN, minY: -CULL_MARGIN, maxX: width + CULL_MARGIN, maxY: height + CULL_MARGIN },
     };
+    // Told of every movement of the water, for paint kept outside `drops`:
+    // { onDrop(x, y, radius), onStroke(steps, radius, comb) }.
+    this.listener = null;
     this.clear();
   }
 
@@ -60,6 +63,11 @@ export class Simulation {
     if (steps === 0) return;
     const moveX = dx / steps;
     const moveY = dy / steps;
+    if (this.listener) {
+      const tips = [];
+      for (let step = 0; step < steps; step++) tips.push(fromX + moveX * step, fromY + moveY * step, moveX, moveY);
+      this.listener.onStroke(tips, radius, comb);
+    }
     const displace = (points, tipX, tipY) =>
       comb
         ? displaceByComb(points, tipX, tipY, comb.axisX, comb.axisY, comb.spacing, moveX, moveY, radius, comb.halfCount)
@@ -73,6 +81,13 @@ export class Simulation {
       for (const spread of this.spreading) displace(spread.center, tipX, tipY);
     }
     this.#cull();
+  }
+
+  // Hands over the settled paint outlines and forgets them.
+  releaseDrops() {
+    const { drops } = this;
+    this.drops = [];
+    return drops;
   }
 
   snapshot() {
@@ -139,6 +154,7 @@ export class Simulation {
   // Pushes all paint away from (x, y). The source of every other drop that is still
   // spreading floats on the same water, so it is carried along too.
   #displaceAll(x, y, radius, source = null) {
+    this.listener?.onDrop(x, y, radius);
     for (const drop of this.drops) displaceByDrop(drop.points, x, y, radius);
     for (const spread of this.spreading) {
       if (spread !== source) displaceByDrop(spread.center, x, y, radius);

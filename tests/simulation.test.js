@@ -142,3 +142,37 @@ test('drops spreading at the same time each reach their full size', () => {
     assert.ok(polygonArea(drop.points) > Math.PI * 60 * 60 * 0.98, `${drop.color} spread`);
   }
 });
+
+test('the listener hears every push of a landing drop and every step of a stroke', () => {
+  const sim = new Simulation(1200, 800);
+  const pushes = [];
+  const strokes = [];
+  sim.listener = {
+    onDrop: (x, y, radius) => pushes.push({ x, y, radius }),
+    onStroke: (steps, radius, comb) => strokes.push({ steps, radius, comb }),
+  };
+  sim.addDrop(600, 400, 40, '#2b3a67');
+  runUntilSettled(sim);
+  assert.ok(pushes.length > 1);
+  assert.ok(pushes.every(({ x, y }) => x === 600 && y === 400));
+  const pushedSq = pushes.reduce((sum, { radius }) => sum + radius * radius, 0);
+  near(Math.sqrt(pushedSq), 40, 0.1, 'the pushes add up to the drop');
+
+  sim.stroke(100, 400, 1100, 400, { radius: 10 });
+  assert.equal(strokes.length, 1);
+  const { steps, radius } = strokes[0];
+  assert.equal(radius, 10);
+  assert.equal(steps.length % 4, 0);
+  assert.deepEqual(steps.slice(0, 2), [100, 400]);
+  const moved = steps.reduce((sum, value, i) => (i % 4 === 2 ? sum + value : sum), 0);
+  near(moved, 1000, 1e-6, 'the steps cover the stroke');
+});
+
+test('released drops are handed over and forgotten', () => {
+  const sim = new Simulation(1200, 800);
+  sim.addDrop(600, 400, 40, '#2b3a67');
+  runUntilSettled(sim);
+  const drops = sim.releaseDrops();
+  assert.equal(drops.length, 1);
+  assert.equal(sim.drops.length, 0);
+});

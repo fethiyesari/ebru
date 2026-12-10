@@ -1,5 +1,5 @@
 import { Simulation } from './simulation.js';
-import { drawPaint } from './paint-layer.js';
+import { BakedPaint } from './baked-paint.js';
 import { WaterRenderer } from './water-renderer.js';
 import { ShelfRenderer } from './shelf-renderer.js';
 import { PAINTS, WATER_COLOR } from './palettes.js';
@@ -56,6 +56,7 @@ const binButton = document.getElementById('bin-sheet');
 const toolButtons = document.querySelectorAll('[data-tool]');
 
 const simulation = new Simulation(WORLD_WIDTH, WORLD_HEIGHT);
+const baked = new BakedPaint(simulation, PRINT_SCALE);
 const paintCanvas = document.createElement('canvas');
 const paintContext = paintCanvas.getContext('2d');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -84,8 +85,10 @@ let previewShown = false;
 let transfer = null;
 // The newspaper strip being drawn across the water to clear it.
 let skim = null;
+// Set while an undone or redone state is being decoded.
+let restoring = false;
 
-const isBusy = () => transfer !== null || skim !== null;
+const isBusy = () => transfer !== null || skim !== null || restoring;
 
 function buildShelf() {
   PAINTS.forEach((paint, index) => {
@@ -127,21 +130,39 @@ function updateControls() {
   paperRoll.disabled = busy;
 }
 
+const tankState = () => ({ simulation: simulation.snapshot(), baked: baked.snapshot() });
+
+function clearTank() {
+  simulation.clear();
+  baked.clear();
+  paintDirty = true;
+}
+
 function rememberState() {
-  undoStack.push(simulation.snapshot());
+  undoStack.push(tankState());
   if (undoStack.length > UNDO_LIMIT) undoStack.shift();
   redoStack.length = 0;
   updateControls();
 }
 
 // Moves one state from `from` to the tank, keeping the tank's current state on `to`.
-function stepHistory(from, to) {
+async function stepHistory(from, to) {
   if (isBusy() || from.length === 0) return;
-  to.push(simulation.snapshot());
-  simulation.restore(from.pop());
+  to.push(tankState());
+  const state = from.pop();
   pointer = null;
-  paintDirty = true;
+  restoring = true;
   updateControls();
+  try {
+    await baked.restore(state.baked);
+    simulation.restore(state.simulation);
+  } catch (error) {
+    console.error(error);
+  } finally {
+    restoring = false;
+    paintDirty = true;
+    updateControls();
+  }
 }
 
 const undo = () => stepHistory(undoStack, redoStack);
@@ -240,10 +261,10 @@ function takeSheet() {
   rememberState();
   pointer = null;
   hover = null;
-  drawPaint(paintContext, simulation.drops, paintCanvas.width / WORLD_WIDTH);
+  baked.draw(paintContext, simulation.drops);
   transfer = {
     start: performance.now(),
-    drops: simulation.snapshot().drops,
+    sheet: baked.drawSheet(simulation.drops),
     paint: copyCanvas(paintCanvas, paintCanvas.width, paintCanvas.height),
     bubbles: placeBubbles(Math.random, WORLD_WIDTH, WORLD_HEIGHT),
     width: WORLD_WIDTH,
@@ -265,16 +286,16 @@ function copyCanvas(source, width, height) {
   return canvas;
 }
 
-function renderSheet({ drops, bubbles }) {
+function renderSheet({ sheet, bubbles }) {
   const canvas = document.createElement('canvas');
-  canvas.width = WORLD_WIDTH * PRINT_SCALE;
-  canvas.height = WORLD_HEIGHT * PRINT_SCALE;
-  renderPrint(canvas, drops, bubbles, WORLD_WIDTH, PRINT_SCALE);
+  canvas.width = sheet.width;
+  canvas.height = sheet.height;
+  renderPrint(canvas, sheet, bubbles, WORLD_WIDTH, PRINT_SCALE);
   return canvas;
 }
 
 function startSkim() {
-  if (isBusy() || simulation.drops.length === 0) return;
+  if (isBusy() || (simulation.drops.length === 0 && baked.isEmpty)) return;
   rememberState();
   pointer = null;
   hover = null;
@@ -288,8 +309,7 @@ function startSkim() {
 function advanceSkim(now) {
   const elapsed = (now - skim.start) / 1000;
   if (skimDone(elapsed)) {
-    simulation.clear();
-    paintDirty = true;
+    clearTank();
     clearPreview(overlayContext);
     skim = null;
     updateControls();
@@ -340,8 +360,7 @@ function advanceTransfer(now) {
   if (stage.phase !== 'unroll' && stage.phase !== 'lay') transfer.print ??= renderSheet(transfer);
   // Almost all of the paint leaves with the sheet, so the water is clean underneath.
   if ((stage.phase === 'flip' || stage.phase === 'done') && !transfer.lifted) {
-    simulation.clear();
-    paintDirty = true;
+    clearTank();
     transfer.lifted = true;
   }
   drawTransfer(overlayContext, transfer, stage, scale);
@@ -516,8 +535,9 @@ function frame(now) {
   if (skim) advanceSkim(now);
 
   if (simulation.update(dt)) paintDirty = true;
+  if (baked.bakeIfHeavy()) paintDirty = true;
   if (paintDirty) {
-    drawPaint(paintContext, simulation.drops, paintCanvas.width / WORLD_WIDTH);
+    baked.draw(paintContext, simulation.drops);
     if (skim) skimPaint();
     water.uploadPaint(paintCanvas);
     paintDirty = false;

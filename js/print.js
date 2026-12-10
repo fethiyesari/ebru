@@ -1,4 +1,3 @@
-import { drawPaint } from './paint-layer.js';
 import { traceBubble } from './paper-transfer.js';
 
 const PAPER_COLOR = '#f4eddf';
@@ -6,18 +5,16 @@ const FIBER_COUNT_PER_MEGAPIXEL = 1600;
 const MOTTLE_CELLS = 48;
 
 // Renders the finished sheet: the paint soaked into paper, with the slight bleed,
-// uneven absorption and fibres of hand-made ebru paper.
-export function renderPrint(canvas, drops, bubbles, worldWidth, scale) {
+// uneven absorption and fibres of hand-made ebru paper. `paint` is the tank's paint at
+// the sheet's resolution; the bubbles are cut out of it.
+export function renderPrint(canvas, paint, bubbles, worldWidth, scale) {
   const context = canvas.getContext('2d');
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.fillStyle = PAPER_COLOR;
   context.fillRect(0, 0, canvas.width, canvas.height);
 
-  const paint = document.createElement('canvas');
-  paint.width = canvas.width;
-  paint.height = canvas.height;
   const paintContext = paint.getContext('2d');
-  drawPaint(paintContext, drops, scale);
+  paintContext.setTransform(scale, 0, 0, scale, 0, 0);
   paintContext.globalCompositeOperation = 'destination-out';
   for (const bubble of bubbles) {
     traceBubble(paintContext, bubble);
