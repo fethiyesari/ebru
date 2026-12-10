@@ -29,8 +29,8 @@ const SIZE_SETTINGS = {
 const AWL_WIDTH_SCALE = 0.6;
 // How quickly the previewed comb turns to follow the pointer's movement.
 const HOVER_TURN_RATE = 0.2;
-// A hand comb spans about two thirds of the tank's width.
-const COMB_HALF_LENGTH = 330;
+// A hand comb spans about a third of the tank's width.
+const COMB_HALF_LENGTH = 165;
 // The saved sheet is rendered at twice the tank's resolution.
 const PRINT_SCALE = 2;
 const JPEG_QUALITY = 0.92;
