@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ebru — Turkish paper marbling in your browser</title>
+  <meta name="description" content="A realistic Turkish paper marbling (ebru) studio that runs in your browser.">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <main class="studio">
+    <div class="tank">
+      <canvas id="water" aria-label="Marbling tank. Click or hold on the water to add paint."></canvas>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <button id="paper-roll" class="paper-roll" type="button" aria-label="Lay a sheet of paper"
+        title="Paper — pull a sheet over the tank to take a print">
+        <span class="roll-tongue"></span>
+        <span class="roll-body"></span>
+      </button>
+      <div id="sheet-actions" class="sheet-actions" hidden>
+        <button id="save-sheet" type="button" aria-label="Save" title="Save the print as PNG or JPG">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12M7 10l5 5 5-5" />
+            <path d="M4 17v3h16v-3" />
+          </svg>
+        </button>
+        <button id="bin-sheet" type="button" aria-label="Throw away" title="Crumple it up and throw it away">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M10 3h4M6 7l1 13h10l1-13" />
+            <path d="M10 11v5M14 11v5" />
+          </svg>
+        </button>
+      </div>
+      <p id="no-webgl" class="notice" hidden>This studio needs WebGL, which your browser does not provide.</p>
+    </div>
+
+    <aside class="bench">
+      <header class="masthead">
+        <h1>Ebru</h1>
+        <p>Turkish paper marbling</p>
+      </header>
+
+      <div id="shelf" class="shelf" role="radiogroup" aria-label="Paint jars">
+        <canvas id="shelf-canvas" aria-hidden="true"></canvas>
+      </div>
+
+      <section class="tools" aria-label="Tools">
+        <div class="tool-buttons" role="group" aria-label="Tool">
+          <button type="button" data-tool="brush" aria-pressed="true" aria-label="Brush"
+            title="Brush (fırça) — tap or hold to sprinkle many small drops">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="7" cy="7.5" r="2.6" class="dot" />
+              <circle cx="16" cy="5.5" r="1.7" class="dot" />
+              <circle cx="17" cy="14" r="3" class="dot" />
+              <circle cx="7.5" cy="16.5" r="2.1" class="dot" />
+              <circle cx="12" cy="11" r="1.2" class="dot" />
+              <circle cx="12.5" cy="20" r="1.1" class="dot" />
+            </svg>
+          </button>
+          <button type="button" data-tool="drop" aria-pressed="false" aria-label="Drop"
+            title="Drop — click to place a single drop of paint">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="6.5" class="dot" />
+            </svg>
+          </button>
+          <button type="button" data-tool="awl" aria-pressed="false" aria-label="Awl"
+            title="Awl (bız) — drag to shape the paint">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.5 3.5l-5 5" class="handle" />
+              <path d="M15.5 8.5L4 20" />
+            </svg>
+          </button>
+          <button type="button" data-tool="comb" aria-pressed="false" aria-label="Comb"
+            title="Comb (tarak) — drag a row of tines through the paint">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 6h18" class="handle" />
+              <path d="M4 6v13M8 6v13M12 6v13M16 6v13M20 6v13" />
+            </svg>
+          </button>
+        </div>
+        <div class="slider" data-size="drop">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="for-drop" cx="12" cy="12" r="2.6" />
+            <path class="for-awl" d="M6 18L18 6" stroke-width="1.2" />
+            <path class="for-comb" d="M3 7h18M4 7v10M8 7v10M12 7v10M16 7v10M20 7v10" />
+          </svg>
+          <input id="size" type="range" min="12" max="110" value="40" aria-label="Drop size">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="for-drop" cx="12" cy="12" r="8.5" />
+            <path class="for-awl" d="M6 18L18 6" stroke-width="5" />
+            <path class="for-comb" d="M3 7h18M4 7v10M12 7v10M20 7v10" />
+          </svg>
+        </div>
+        <div class="actions">
+          <button id="undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 14L4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 010 11H11" />
+            </svg>
+          </button>
+          <button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl+Y)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 14l5-5-5-5" />
+              <path d="M20 9H9.5a5.5 5.5 0 000 11H13" />
+            </svg>
+          </button>
+          <button id="clear" type="button" aria-label="Clear tank" title="Clear tank — skim all paint off the water">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16M10 3h4M6 7l1 13h10l1-13" />
+              <path d="M10 11v5M14 11v5" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <footer class="credit">
+        Made by <a href="https://github.com/fethiyesari">fethiyesari</a> ·
+        <a href="https://github.com/fethiyesari/ebru">Source</a>
+      </footer>
+    </aside>
+  </main>
+
+</body>
+</html>

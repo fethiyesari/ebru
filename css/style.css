@@ -1,0 +1,422 @@
+:root {
+  --bench: #1c1814;
+  --bench-light: #2a241e;
+  --panel: #342d26;
+  --wood-dark: #4a3423;
+  --wood-light: #7a5a3c;
+  --ink: #efe6d6;
+  --ink-muted: #a89a86;
+  --accent: #d4a72c;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Diameter of the paper roll resting above the tank. */
+  --roll: clamp(34px, 4.4vw, 50px);
+  /* Height of the tank; everything else is sized from it. */
+  --stage: min(calc(100vh - 4rem - var(--roll)), 1100px, calc((100vw - 6rem) / 1.08));
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: var(--sans);
+  background: radial-gradient(ellipse at 40% 30%, var(--bench-light), var(--bench) 70%);
+}
+
+.studio {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  padding: 2rem;
+}
+
+/* The zinc rim of the marbling tray, portrait like a sheet of ebru paper. */
+.tank {
+  --rim: clamp(10px, 1.6vw, 20px);
+  position: relative;
+  flex: none;
+  margin-top: var(--roll);
+  width: calc(var(--stage) * 5 / 7);
+  padding: var(--rim);
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px),
+    linear-gradient(160deg, #a3a8ab, #73787c 55%, #5d6266);
+  box-shadow:
+    0 30px 60px rgb(0 0 0 / 0.55),
+    0 4px 10px rgb(0 0 0 / 0.4),
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    inset 0 -1px 0 rgb(0 0 0 / 0.25);
+}
+
+#water {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  border-radius: 2px;
+  cursor: crosshair;
+  touch-action: none;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.4);
+}
+
+/* Tool previews drawn over the water; clicks pass through to the tank. */
+#overlay {
+  position: absolute;
+  inset: var(--rim);
+  width: calc(100% - 2 * var(--rim));
+  height: calc(100% - 2 * var(--rim));
+  pointer-events: none;
+}
+
+/* A roll of paper on its spindle above the tank, its loose end hanging over the rim. */
+.paper-roll {
+  position: absolute;
+  top: calc(var(--roll) * -1.05);
+  left: 5%;
+  right: 5%;
+  height: var(--roll);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.roll-body {
+  position: absolute;
+  z-index: 1;
+  inset: 0 calc(var(--roll) * 0.3);
+  border-radius: calc(var(--roll) * 0.12);
+  background:
+    linear-gradient(90deg, rgb(90 75 55 / 0.22), transparent 2.5%, transparent 97.5%, rgb(90 75 55 / 0.22)),
+    repeating-linear-gradient(90deg, transparent 0 9px, rgb(150 130 100 / 0.05) 9px 10px),
+    linear-gradient(#cfc4ad, #f7f1e4 30%, #fffcf4 45%, #ece3d0 72%, #bcb099);
+  box-shadow: 0 6px 12px rgb(0 0 0 / 0.4);
+}
+
+/* The ends of the wooden spindle the paper is wound on. */
+.paper-roll::before,
+.paper-roll::after {
+  content: "";
+  position: absolute;
+  top: 34%;
+  width: calc(var(--roll) * 0.36);
+  height: 32%;
+  border-radius: calc(var(--roll) * 0.08);
+  background: linear-gradient(#8a6847, var(--wood-light) 35%, var(--wood-dark));
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.35);
+}
+
+.paper-roll::before {
+  left: 0;
+}
+
+.paper-roll::after {
+  right: 0;
+}
+
+.roll-tongue {
+  position: absolute;
+  top: 55%;
+  left: calc(var(--roll) * 0.5);
+  right: calc(var(--roll) * 0.5);
+  height: calc(var(--roll) * 0.5 + var(--rim) * 0.7);
+  background: linear-gradient(#e3d9c4, #f4ede0 40%, #efe7d6);
+  box-shadow: 0 3px 5px rgb(0 0 0 / 0.3);
+  transition: transform 180ms ease;
+  transform-origin: top;
+}
+
+.paper-roll:hover:not(:disabled) .roll-tongue {
+  transform: scaleY(1.25);
+}
+
+.paper-roll:disabled {
+  cursor: default;
+}
+
+.paper-roll:disabled .roll-tongue {
+  visibility: hidden;
+}
+
+/* A crumpled sheet on its way out of the window. */
+.tossed-sheet {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* Save and bin, floating over the finished print. */
+.sheet-actions {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--rim) + 1.2rem);
+  display: flex;
+  gap: 0.6rem;
+  transform: translateX(-50%);
+}
+
+.sheet-actions[hidden] {
+  display: none;
+}
+
+.sheet-actions button {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink);
+  background: rgb(28 24 20 / 0.82);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+
+.sheet-actions button:hover {
+  background: rgb(28 24 20 / 0.95);
+}
+
+.sheet-actions svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.notice {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 2rem;
+  text-align: center;
+  background: rgb(0 0 0 / 0.6);
+}
+
+.notice[hidden] {
+  display: none;
+}
+
+.bench {
+  flex: none;
+  width: calc(var(--stage) * 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}
+
+.masthead h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+.masthead p {
+  margin: 0.2rem 0 0;
+  color: var(--ink-muted);
+  font-family: var(--serif);
+  font-style: italic;
+}
+
+/* The paint box: a ray-marched canvas with one transparent button per compartment on top. */
+.shelf {
+  --columns: 2;
+  --rows: 4;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), 1fr);
+  aspect-ratio: var(--columns) / var(--rows);
+  border: 1px solid rgb(239 230 214 / 0.07);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+#shelf-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.jar {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.jar:focus-visible {
+  outline-offset: -4px;
+}
+
+.tools {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+}
+
+.tool-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.tool-buttons button,
+.actions button {
+  display: grid;
+  place-items: center;
+  height: 3.2rem;
+  padding: 0;
+  border: 1px solid rgb(239 230 214 / 0.25);
+  border-radius: 6px;
+  color: var(--ink-muted);
+  background: rgb(239 230 214 / 0.03);
+  cursor: pointer;
+}
+
+.tool-buttons button:hover,
+.actions button:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: rgb(239 230 214 / 0.45);
+}
+
+.tool-buttons button[aria-pressed="true"] {
+  color: var(--bench);
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.tool-buttons svg,
+.actions svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tool-buttons svg .handle {
+  stroke-width: 3;
+}
+
+.tool-buttons svg .dot {
+  fill: currentColor;
+  stroke: none;
+}
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--ink-muted);
+}
+
+.slider input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+/* The ends of the slider show the smallest and largest setting for the current tool. */
+.slider svg {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.slider circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+.slider [class^="for-"] {
+  display: none;
+}
+
+.slider[data-size="drop"] .for-drop,
+.slider[data-size="awl"] .for-awl,
+.slider[data-size="comb"] .for-comb {
+  display: inline;
+}
+
+.actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+}
+
+/* A quiet credit in the corner of the window, out of the studio's way. */
+.credit {
+  position: fixed;
+  right: 1.2rem;
+  bottom: 0.9rem;
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+
+.credit a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.credit a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 800px) {
+  .credit {
+    position: static;
+    text-align: center;
+  }
+
+  :root {
+    --stage: calc((100vw - 2rem) * 7 / 5);
+  }
+
+  .studio {
+    flex-direction: column;
+    padding: 1rem;
+  }
+
+  .bench {
+    width: calc(var(--stage) * 5 / 7);
+  }
+
+  .shelf {
+    --columns: 4;
+    --rows: 2;
+  }
+}

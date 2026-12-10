@@ -1,0 +1,16 @@
+# Environment and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Dependencies and logs
+node_modules/
+npm-debug.log*
+
+# Editor and OS files
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
