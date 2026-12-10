@@ -18,8 +18,11 @@ const INITIAL_RADIUS = 1;
 const MAX_SEGMENT = 3;
 const MIN_SEGMENT = 1;
 const CULL_MARGIN = 40;
-// A tine moves at most this fraction of its radius per step, keeping the flow accurate.
-const STROKE_STEP = 0.4;
+// A tine moves at most this fraction of its radius per step. Longer steps are faster but
+// let the paint area drift; the comb's flow drifts far less than the awl's, so it can
+// take longer steps.
+const AWL_STEP = 0.6;
+const COMB_STEP = 0.8;
 
 export class Simulation {
   constructor(width, height) {
@@ -53,7 +56,7 @@ export class Simulation {
   stroke(fromX, fromY, toX, toY, { radius, comb = null }) {
     const dx = toX - fromX;
     const dy = toY - fromY;
-    const steps = Math.ceil(Math.hypot(dx, dy) / (radius * STROKE_STEP));
+    const steps = Math.ceil(Math.hypot(dx, dy) / (radius * (comb ? COMB_STEP : AWL_STEP)));
     if (steps === 0) return;
     const moveX = dx / steps;
     const moveY = dy / steps;
