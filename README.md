@@ -59,6 +59,7 @@ The slider sets the drop size, the awl's stroke width or the comb's tine spacing
 - **Paint jars.** Eight earth and mineral colours, each in its own jar with a brush resting in it.
 - **Paper roll.** Click the roll above the tank to pull a sheet over the water. It settles, soaks up the paint and is turned over to reveal the print: a mirror image of the tank, as on real ebru paper.
 - **Keep or discard.** Save the print as PNG or JPG, or crumple it up and throw it away.
+- **Share.** Add the print to an Instagram story (on a phone, through the share sheet; on a computer the story picture is saved), send it on WhatsApp, X or Facebook, or hand it to any other app. Every share invites others to try the studio.
 - **Clean tank.** Clearing draws a strip of newspaper across the surface, the way marblers skim their trays.
 - **Undo and redo.** **Ctrl/Cmd + Z** and **Ctrl/Cmd + Y** step through everything, including taking a print.
 
@@ -105,6 +106,7 @@ js/shelf-renderer.js  the paint jars (jar-shader.js)
 js/comb-preview.js    the comb drawn over the water before and while it is pulled
 js/paper-transfer.js  unrolling, laying and turning over the sheet
 js/print.js           the finished sheet, rendered for saving
+js/share.js           sharing a print: story picture, network links, share sheet
 js/sheet-exit.js      crumpling and tossing, or sliding away a saved sheet
 js/skim.js            the newspaper strip that clears the tank
 tests/                node:test suites for the models

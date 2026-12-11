@@ -8,6 +8,7 @@ import { transferStage, placeBubbles, drawTransfer } from './paper-transfer.js';
 import { renderPrint } from './print.js';
 import { exitStage, createCrumpleMesh, drawExit, drawBall, tossPath } from './sheet-exit.js';
 import { skimPosition, skimDone, drawSkimmer } from './skim.js';
+import { shareSheet, shareStory, networkLink, drawStory } from './share.js';
 
 // Portrait tank in the proportions of a 50 x 70 cm sheet of ebru paper.
 const WORLD_WIDTH = 1000;
@@ -34,6 +35,13 @@ const COMB_HALF_LENGTH = 165;
 // The saved sheet is rendered at twice the tank's resolution.
 const PRINT_SCALE = 2;
 const JPEG_QUALITY = 0.92;
+const SHARE_STATUS_TIME = 3500;
+const SHARE_STATUS = {
+  'copied-image': 'Picture and link copied. Paste them anywhere.',
+  'copied-link': 'Link copied. Paste it anywhere.',
+  downloaded: 'Story picture saved. Add it to your story from your phone.',
+  failed: 'Sharing is not available here. Save the print instead.',
+};
 const SAVE_TYPES = [
   { description: 'PNG image', accept: { 'image/png': ['.png'] } },
   { description: 'JPEG image', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } },
@@ -53,6 +61,9 @@ const paperRoll = document.getElementById('paper-roll');
 const sheetActions = document.getElementById('sheet-actions');
 const saveButton = document.getElementById('save-sheet');
 const binButton = document.getElementById('bin-sheet');
+const shareButton = document.getElementById('share-sheet');
+const shareStatus = document.getElementById('share-status');
+const shareMenu = document.getElementById('share-menu');
 const toolButtons = document.querySelectorAll('[data-tool]');
 
 const simulation = new Simulation(WORLD_WIDTH, WORLD_HEIGHT);
@@ -366,6 +377,9 @@ function advanceTransfer(now) {
   drawTransfer(overlayContext, transfer, stage, scale);
   if (stage.phase === 'done') {
     transfer.finished = true;
+    // Encoded ahead of time: browsers only open the share sheet soon after a click.
+    transfer.shareImage = canvasBlob(transfer.print, 'image/jpeg');
+    transfer.storyImage = canvasBlob(drawStory(transfer.print, studioUrl()), 'image/jpeg');
     sheetActions.hidden = false;
   }
 }
@@ -373,6 +387,8 @@ function advanceTransfer(now) {
 function leaveSheet(kind) {
   if (!transfer?.finished || transfer.exit) return;
   sheetActions.hidden = true;
+  showShareMenu(false);
+  showShareStatus('');
   transfer.exit = {
     kind,
     start: performance.now(),
@@ -449,6 +465,54 @@ async function saveSheet() {
     if (error.name !== 'AbortError') console.error(error);
   } finally {
     if (transfer) transfer.saving = false;
+  }
+}
+
+let shareStatusTimer = 0;
+
+function showShareStatus(message) {
+  clearTimeout(shareStatusTimer);
+  shareStatus.textContent = message;
+  if (message) shareStatusTimer = setTimeout(() => (shareStatus.textContent = ''), SHARE_STATUS_TIME);
+}
+
+const studioUrl = () => `${location.origin}${location.pathname}`;
+
+function showShareMenu(open) {
+  shareMenu.hidden = !open;
+  shareButton.setAttribute('aria-expanded', String(open));
+  if (open) {
+    showShareStatus('');
+    shareMenu.querySelector('button').focus();
+  }
+}
+
+async function shareTo(network) {
+  if (!transfer?.finished || transfer.exit || transfer.sharing) return;
+  showShareMenu(false);
+  if (network !== 'story' && network !== 'more') {
+    window.open(networkLink(network, studioUrl()), '_blank', 'noopener');
+    return;
+  }
+  const { print } = transfer;
+  transfer.sharing = true;
+  try {
+    const result = network === 'story'
+      ? await shareStory({ story: await transfer.storyImage, fileName: sheetFileName() })
+      : await shareSheet({
+        image: await transfer.shareImage,
+        png: () => canvasBlob(print, 'image/png'),
+        fileName: sheetFileName(),
+        url: studioUrl(),
+      });
+    showShareStatus(SHARE_STATUS[result] ?? '');
+  } catch (error) {
+    if (error.name !== 'AbortError') {
+      console.error(error);
+      showShareStatus(SHARE_STATUS.failed);
+    }
+  } finally {
+    if (transfer) transfer.sharing = false;
   }
 }
 
@@ -577,6 +641,17 @@ if (water && shelf) {
   redoButton.addEventListener('click', redo);
   paperRoll.addEventListener('click', takeSheet);
   saveButton.addEventListener('click', saveSheet);
+  shareButton.addEventListener('click', () => showShareMenu(shareMenu.hidden));
+  shareMenu.addEventListener('click', (event) => {
+    const network = event.target.closest('[data-network]')?.dataset.network;
+    if (network) shareTo(network);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !shareMenu.hidden) {
+      showShareMenu(false);
+      shareButton.focus();
+    }
+  });
   binButton.addEventListener('click', () => leaveSheet('bin'));
   document.addEventListener('keydown', (event) => {
     if (!(event.ctrlKey || event.metaKey)) return;
