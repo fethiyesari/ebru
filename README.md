@@ -72,6 +72,7 @@ The paint is not made of pixels. Every drop is a polygon floating on the surface
 - **Drops.** A new drop of radius *r* landing at *C* pushes every point *P* outward so that |P′ − C|² = |P − C|² + r². Water is incompressible, so the area of the paint is preserved, and older colours thin into rings around new ones, just as they do in a real tray.
 - **Awl and comb.** A moving tine drags the water with a divergence-free flow, the curl of a Gaussian stream function. Paint under the tip travels with it and the paint beside it flows back around. A comb is a row of such tines.
 - **Refinement.** As outlines stretch into threads, points are added where edges grow long and removed where they bunch up.
+- **Baking.** Each pass of the comb multiplies the number of points, so once the outlines pass 150,000 points they are baked into an image on the GPU. From then on every tool moves that image through the inverse of its flow, at a cost that depends on the area it reaches rather than on how intricate the pattern has become. Paint added afterwards starts out as outlines again, on top.
 
 The water, its ripples and the falling drops are drawn by a WebGL shader. The paint jars are ray-marched in a second shader. A finished print gets the soft bleed, uneven absorption and fibres of handmade paper, and now and then a small air bubble, as real sheets do.
 
@@ -101,6 +102,9 @@ css/style.css         layout and controls
 js/main.js            input, tools, undo and the frame loop
 js/marbling.js        the flow models: drops, awl, comb, refinement
 js/simulation.js      drops falling, spreading and being moved over time
+js/baked-paint.js     baking heavy paint into a GPU image, and saving it for undo
+js/raster-paint.js    the baked image and the flows applied to it (raster-shaders.js)
+js/snapshot-worker.js compressing saved images off the page
 js/water-renderer.js  WebGL water, ripples and falling drops (shaders.js)
 js/shelf-renderer.js  the paint jars (jar-shader.js)
 js/comb-preview.js    the comb drawn over the water before and while it is pulled
